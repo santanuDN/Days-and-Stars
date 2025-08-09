@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Secret Journey — For Drishti</title>
+  <style>
+    :root{--bg:#030313;--card:#0f1724;--accent:#7be3ff;--muted:#9aa4b2}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:radial-gradient(ellipse at bottom, #041027 0%, #030313 40%),var(--bg);color:#e6f0ff;display:flex;align-items:center;justify-content:center}
+    .wrap{width:100%;max-width:960px;margin:24px;padding:24px}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:18px;padding:20px;box-shadow:0 6px 30px rgba(2,6,23,0.6);min-height:520px;position:relative;overflow:hidden}
+
+    header{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#7be3ff33,#e08cff33);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);font-size:20px}
+    h1{font-size:20px;margin:0}
+    p.sub{color:var(--muted);margin:6px 0 18px}
+
+    /* Scenes */
+    .stage{position:relative;height:420px;border-radius:12px;background:transparent;display:flex;align-items:center;justify-content:center}
+    .scene{position:absolute;inset:0;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s,transform .6s;opacity:0;pointer-events:none}
+    .scene.active{opacity:1;pointer-events:auto;transform:translateY(0)}
+    .scene.enter-from-top{transform:translateY(-14px)}
+
+    .typebox{font-size:20px;max-width:780px;text-align:center;line-height:1.4}
+    .btn{margin-top:18px;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#e08cff);border:none;color:#001;cursor:pointer;font-weight:600}
+
+    /* scratchcard */
+    .scratch-wrap{width:420px;height:240px;border-radius:12px;background:linear-gradient(90deg,#041126,#071428);box-shadow:inset 0 1px 0 rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .scratch-instr{color:var(--muted);font-size:13px;margin-top:10px}
+
+    /* riddle */
+    .riddle-card{background:linear-gradient(180deg,#071229,#061424);padding:18px;border-radius:14px;text-align:center;max-width:640px}
+    input.answer{margin-top:12px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;outline:none}
+
+    /* stars canvas */
+    #stars-canvas{width:100%;height:100%;position:absolute;left:0;top:0;pointer-events:none}
+
+    footer{display:flex;gap:8px;align-items:center;margin-top:14px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* responsive */
+    @media (max-width:640px){.scratch-wrap{width:310px;height:180px}.typebox{font-size:16px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="logo">★</div>
+        <div>
+          <h1>Secret Journey — for <span style="color:var(--accent)">Drishti</span></h1>
+          <p class="sub">An interactive online surprise. Open, click, and let the story guide her.</p>
+        </div>
+      </header>
+
+      <div class="stage">
+        <!-- typing intro -->
+        <div id="scene-1" class="scene active enter-from-top">
+          <div class="typebox" id="typeArea"></div>
+          <button class="btn" id="startBtn" style="display:none">I'm ready</button>
+        </div>
+
+        <!-- memory cards / photo reveal -->
+        <div id="scene-2" class="scene">
+          <div class="riddle-card">
+            <h2 style="margin:0 0 10px">Memory 1</h2>
+            <p style="margin:0 0 12px">That day we got drenched and laughed for hours — remember how you stole my jacket?</p>
+            <button class="btn" id="nextToScratch">Next</button>
+          </div>
+        </div>
+
+        <!-- scratch card -->
+        <div id="scene-3" class="scene">
+          <div class="scratch-wrap">
+            <canvas id="scratch" width="840" height="480" style="max-width:100%;border-radius:12px"></canvas>
+            <div class="scratch-instr">Swipe / drag with mouse or finger to reveal</div>
+          </div>
+          <button class="btn" id="openRiddle" style="margin-top:18px">Keep going</button>
+        </div>
+
+        <!-- riddle -->
+        <div id="scene-4" class="scene">
+          <div class="riddle-card">
+            <h2>Riddle</h2>
+            <p style="margin:8px 0">I speak without a mouth and hear without ears. I have nobody, but I come alive with wind. What am I?</p>
+            <input class="answer" id="riddleInput" placeholder="Type your answer and press Enter" />
+            <div id="riddleFeedback" class="small" style="margin-top:8px"></div>
+            <button class="btn" id="toStars" style="margin-top:12px;display:none">Reveal the stars</button>
+          </div>
+        </div>
+
+        <!-- star animation -->
+        <div id="scene-5" class="scene">
+          <canvas id="starsCanvas" width="900" height="420" style="max-width:100%;border-radius:12px;display:block"></canvas>
+          <div style="margin-top:12px;text-align:center">
+            <div class="small">Watch the sky...</div>
+            <button class="btn" id="finalBtn" style="margin-top:10px;display:none">Click for your gift</button>
+          </div>
+        </div>
+
+        <!-- final modal / gift -->
+        <div id="scene-6" class="scene">
+          <div class="riddle-card">
+            <h2>For You</h2>
+            <p>Open the playlist I made for you, and press play. (Replace the link below with your Spotify/YouTube playlist if you want.)</p>
+            <a id="playlistLink" class="btn" href="https://open.spotify.com/" target="_blank">Open playlist</a>
+            <div style="margin-top:12px;color:var(--muted);font-size:13px">You can also download the star map from the button below.</div>
+            <div style="margin-top:12px">
+              <button class="btn" id="downloadMap">Download star map</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <canvas id="stars-canvas" width="1400" height="900"></canvas>
+
+      <footer>
+        <div class="small">Tip: Open this page on a laptop or tablet for best experience.</div>
+      </footer>
+    </div>
+  </div>
+
+<script>
+// ---------- Typing intro ----------
+const lines = [
+  "Hi Drishti...",
+  "I made a little secret journey for you.",
+  "Click 'I'm ready' when you are — every click unlocks a memory."
+];
+const typeArea = document.getElementById('typeArea');
+const startBtn = document.getElementById('startBtn');
+let lineIndex=0, charIndex=0;
+function typeNext(){
+  if(lineIndex>=lines.length) { startBtn.style.display='inline-block'; return; }
+  const line = lines[lineIndex];
+  typeArea.innerHTML = lines.slice(0,lineIndex).join('<br>') + (lineIndex?'<br>':'') + line.slice(0,charIndex);
+  charIndex++;
+  if(charIndex>line.length){ lineIndex++; charIndex=0; setTimeout(typeNext,600); }
+  else setTimeout(typeNext,40);
+}
+setTimeout(typeNext,600);
+startBtn.addEventListener('click',()=>{ goToScene(2); });
+
+// ---------- Scene navigation ----------
+function goToScene(n){
+  for(let i=1;i<=6;i++){ const s=document.getElementById('scene-'+i); if(!s) continue; s.classList.remove('active'); }
+  const el = document.getElementById('scene-'+n);
+  if(el) el.classList.add('active');
+}
+
+document.getElementById('nextToScratch').addEventListener('click',()=>goToScene(3));
+
+// ---------- Scratch card (simple) ----------
+const scratchCanvas = document.getElementById('scratch');
+const sc = scratchCanvas.getContext('2d');
+let isDown=false; function resizeScratch(){ scratchCanvas.width = Math.min(840, Math.floor(document.querySelector('.card').clientWidth*0.9)); scratchCanvas.height = Math.round(scratchCanvas.width*0.56); };
+resizeScratch(); window.addEventListener('resize',()=>{ resizeScratch(); initScratch(); });
+
+function initScratch(){
+  // draw hidden image / text
+  sc.clearRect(0,0,scratchCanvas.width,scratchCanvas.height);
+  sc.fillStyle='#0b2b3a'; sc.fillRect(0,0,scratchCanvas.width,scratchCanvas.height);
+  sc.fillStyle='white'; sc.font = Math.floor(scratchCanvas.height*0.12)+'px serif'; sc.textAlign='center'; sc.fillText('🎁 Surprise!', scratchCanvas.width/2, scratchCanvas.height/2);
+  // overlay: cover that will be scratched off
+  sc.globalCompositeOperation='source-over';
+  sc.fillStyle='#9aa4b2'; sc.fillRect(0,0,scratchCanvas.width,scratchCanvas.height);
+  sc.fillStyle='#777'; sc.font = Math.floor(scratchCanvas.height*0.045)+'px serif'; sc.fillText('Scratch here', scratchCanvas.width/2, scratchCanvas.height*0.2);
+}
+function scratchStart(e){ isDown=true; scratch(e); }
+function scratchEnd(){ isDown=false; if(getClearedPercent()>0.35){ document.getElementById('openRiddle').style.display='inline-block'; } }
+function scratch(e){ if(!isDown) return; const rect=scratchCanvas.getBoundingClientRect(); const x=(e.touches?e.touches[0].clientX:e.clientX)-rect.left; const y=(e.touches?e.touches[0].clientY:e.clientY)-rect.top; sc.globalCompositeOperation='destination-out'; sc.beginPath(); sc.arc(x,y,28,0,Math.PI*2); sc.fill(); }
+function getClearedPercent(){ const img = sc.getImageData(0,0,scratchCanvas.width,scratchCanvas.height).data; let clear=0; for(let i=3;i<img.length;i+=4) if(img[i]===0) clear++; return clear/(scratchCanvas.width*scratchCanvas.height); }
+scratchCanvas.addEventListener('mousedown',scratchStart); scratchCanvas.addEventListener('touchstart',scratchStart,{passive:true});
+window.addEventListener('mouseup',scratchEnd); window.addEventListener('touchend',scratchEnd);
+scratchCanvas.addEventListener('mousemove',scratch); scratchCanvas.addEventListener('touchmove',scratch,{passive:true});
+initScratch();
+
+// ---------- Riddle ----------
+const riddleInput = document.getElementById('riddleInput');
+const riddleFeedback = document.getElementById('riddleFeedback');
+const toStarsBtn = document.getElementById('toStars');
+const correctAnswers = ['echo','an echo','the echo'];
+riddleInput.addEventListener('keydown',(e)=>{
+  if(e.key==='Enter'){ checkRiddle(); }
+});
+function checkRiddle(){ const v = riddleInput.value.trim().toLowerCase(); if(correctAnswers.includes(v)){ riddleFeedback.textContent='Nice! You got it.'; toStarsBtn.style.display='inline-block'; } else { riddleFeedback.textContent='Not quite — try again.'; } }
+toStarsBtn.addEventListener('click',()=>goToScene(5));
+
+// ---------- Star animation that forms text ----------
+const starsCanvas = document.getElementById('starsCanvas');
+const sctx = starsCanvas.getContext('2d');
+function fitCanvas(){ starsCanvas.width = Math.min(900, document.querySelector('.card').clientWidth-40); starsCanvas.height = 420; }
+fitCanvas(); window.addEventListener('resize',()=>{ fitCanvas(); prepareStarAnimation(); });
+
+let particles = [];
+function rand(min,max){return Math.random()*(max-min)+min}
+
+function prepareStarAnimation(){
+  particles = [];
+  const off = document.createElement('canvas'); off.width = starsCanvas.width; off.height = starsCanvas.height; const offctx = off.getContext('2d');
+  // draw big text to offscreen canvas to sample pixels
+  const txt = 'DRISHTI';
+  offctx.fillStyle = 'white';
+  const fontSize = Math.floor(starsCanvas.height*0.6);
+  offctx.font = `bold ${fontSize}px serif`;
+  offctx.textAlign = 'center';
+  offctx.textBaseline = 'middle';
+  offctx.fillText(txt, off.width/2, off.height/2);
+  const img = offctx.getImageData(0,0,off.width,off.height).data;
+  // sample positions
+  for(let y=0;y<off.height;y+=6){
+    for(let x=0;x<off.width;x+=6){
+      const idx = (y*off.width + x)*4;
+      if(img[idx+3] > 128 && Math.random()<0.12){ // pick some pixels
+        const target = {x:x,y:y};
+        // start particle from random edges
+        const startX = rand(0,off.width);
+        const startY = rand(0,off.height);
+        particles.push({x:startX,y:startY,tx:target.x,ty:target.y,vx:0,vy:0,alpha:0});
+      }
+    }
+  }
+}
+
+let animStarted=false;
+function animateStars(){
+  if(!animStarted) return;
+  sctx.clearRect(0,0,starsCanvas.width,starsCanvas.height);
+  for(let i=0;i<particles.length;i++){
+    const p = particles[i];
+    // simple easing to target
+    p.vx += (p.tx - p.x)*0.02 + (Math.random()-0.5)*0.4;
+    p.vy += (p.ty - p.y)*0.02 + (Math.random()-0.5)*0.4;
+    p.vx *= 0.92; p.vy *= 0.92;
+    p.x += p.vx; p.y += p.vy;
+    p.alpha = Math.min(1, p.alpha + 0.02);
+    sctx.beginPath(); sctx.globalAlpha = p.alpha; sctx.arc(p.x,p.y,1.8,0,Math.PI*2); sctx.fillStyle='white'; sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+  requestAnimationFrame(animateStars);
+}
+
+// trigger animation when scene becomes active
+const observer = new MutationObserver((list)=>{
+  for(const mut of list){
+    if(mut.type==='attributes'){
+      const el = mut.target;
+      if(el.id==='scene-5' && el.classList.contains('active')){
+        if(!animStarted){ prepareStarAnimation(); animStarted=true; animateStars(); setTimeout(()=>{ document.getElementById('finalBtn').style.display='inline-block'; }, 2600); }
+      }
+    }
+  }
+});
+observer.observe(document.getElementById('scene-5'),{attributes:true});
+
+// final interactions
+document.getElementById('openRiddle').addEventListener('click',()=>goToScene(4));
+
+// download star map: render higher-res static image of the final arrangement
+document.getElementById('downloadMap').addEventListener('click',()=>{
+  const out = document.createElement('canvas'); out.width = 1600; out.height = 800; const oc = out.getContext('2d');
+  oc.fillStyle='#041027'; oc.fillRect(0,0,out.width,out.height);
+  oc.fillStyle='white';
+  oc.font = 'bold 360px serif'; oc.textAlign='center'; oc.textBaseline='middle';
+  oc.fillText('DRISHTI', out.width/2, out.height/2);
+  const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = 'star-map-drishit.png'; a.click();
+});
+
+document.getElementById('finalBtn').addEventListener('click',()=>goToScene(6));
+
+// Start button visible after typing finishes
+// (if user wants the intro to auto-advance, change here)
+// Make sure the startBtn appears when typing finished
+// Also show start on first load if user skips
+setTimeout(()=>{ if(!startBtn.style.display) startBtn.style.display='inline-block'; }, 3000);
+
+</script>
+
+</body>
+</html>
